@@ -149,18 +149,21 @@ export default function App() {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
   };
 
-  const progressPercentage = Math.min((merchant.monthlyParcels / 1000) * 100, 100);
+  const calculateVisualProgress = (parcels: number) => {
+    const maxVal = 700;
+    return Math.min((parcels / maxVal) * 100, 100);
+  };
+
+  const visualProgress = calculateVisualProgress(merchant.monthlyParcels);
   const currentTier = getCurrentTier(merchant.monthlyParcels);
   const nextTier = getNextTier(merchant.monthlyParcels);
 
   return (
     <div className="min-h-screen bg-slate-50 flex font-sans text-slate-900 overflow-hidden">
-      {/* Mobile Drawer Overlay */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 bg-slate-900/40 z-40 md:hidden transition-opacity" onClick={() => setIsMobileMenuOpen(false)} />
       )}
 
-      {/* Simplified Sidebar */}
       <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col transform transition-transform duration-300 md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex justify-end p-4 md:hidden">
           <button onClick={() => setIsMobileMenuOpen(false)} className="text-slate-400"><X size={24} /></button>
@@ -173,9 +176,7 @@ export default function App() {
         </nav>
       </aside>
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-        {/* Header */}
         <header className="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 flex-shrink-0">
           <div className="flex items-center">
             <button onClick={() => setIsMobileMenuOpen(true)} className="mr-4 md:hidden text-slate-500"><Menu size={24} /></button>
@@ -183,7 +184,6 @@ export default function App() {
               {activeTab === 'dashboard' ? 'Rewardboard' : activeTab === 'coupons' ? 'Coupon Manager' : 'Rewards Store'}
             </h1>
           </div>
-
           <div className="flex items-center">
             <div className="flex items-center bg-[#ff751f]/10 px-3 py-1.5 rounded-lg border border-[#ff751f]/20">
               <Gift size={16} className="text-[#ff751f] mr-2" />
@@ -192,11 +192,9 @@ export default function App() {
           </div>
         </header>
 
-        {/* Scrollable Area */}
         <main className="flex-1 p-6 overflow-y-auto">
           {activeTab === 'dashboard' && (
             <div className="max-w-6xl mx-auto space-y-6">
-              {/* Stats Grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
                   { label: 'Monthly Parcels', val: merchant.monthlyParcels, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-50' },
@@ -215,76 +213,94 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Progress Board */}
-              <div className="bg-[#1a3762] rounded-xl p-8 text-white shadow-lg relative overflow-hidden">
+              <div className="bg-[#1a3762] rounded-2xl p-8 pt-10 text-white shadow-xl relative overflow-hidden">
                 <div className="relative z-10">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-12">
                     <div>
-                      <h2 className="text-xl font-bold mb-1 flex items-center gap-2">
-                        {currentTier.label.split(' ')[0]} Status <Star className="text-yellow-400 fill-yellow-400" size={18} />
+                      <h2 className="text-2xl font-black mb-1 flex items-center gap-2 tracking-tight">
+                        {currentTier.label.split(' ')[0]} MERCHANT <Star className="text-orange-400 fill-orange-400" size={24} />
                       </h2>
-                      <p className="text-blue-100 text-xs opacity-80">
+                      <p className="text-blue-100/70 text-sm font-medium">
                         {nextTier 
-                          ? `Reach ${nextTier.min} parcels for ${nextTier.discount}tk off` 
-                          : "Top tier reached!"}
+                          ? `Send ${nextTier.min - merchant.monthlyParcels} more parcels to reach the next tier!` 
+                          : "Legendary status reached!"}
                       </p>
                     </div>
-                    <div className="bg-white/10 px-4 py-2 rounded-lg border border-white/20">
-                      <p className="text-[10px] font-bold text-blue-200 uppercase">Current Savings</p>
-                      <p className="text-xl font-bold">৳{currentTier.discount} <span className="text-xs font-normal opacity-70">off / parcel</span></p>
+                    <div className="bg-white/10 px-6 py-3 rounded-xl border border-white/20 backdrop-blur-sm">
+                      <p className="text-[10px] font-bold text-blue-300 uppercase tracking-widest mb-1 text-center">Benefit</p>
+                      <p className="text-2xl font-black text-center">৳{currentTier.discount}<span className="text-sm font-medium opacity-60 ml-1">OFF</span></p>
                     </div>
                   </div>
 
-                  <div className="relative pt-4">
-                    <div className="h-3 mb-6 flex rounded-full bg-slate-900/30 overflow-hidden">
+                  <div className="relative mb-10 px-2">
+                    <div className="h-3 flex rounded-full bg-slate-900/50 overflow-visible relative">
                       <div 
-                        style={{ width: `${progressPercentage}%` }} 
-                        className="bg-orange-400 transition-all duration-1000"
-                      ></div>
+                        style={{ width: `${visualProgress}%` }} 
+                        className="bg-gradient-to-r from-orange-600 to-orange-400 transition-all duration-1000 relative rounded-full shadow-[0_0_15px_rgba(234,88,12,0.5)]"
+                      >
+                         <div className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 bg-white rounded-full border-4 border-orange-500 shadow-xl"></div>
+                      </div>
                     </div>
+                  </div>
                     
-                    <div className="grid grid-cols-5 text-center text-[10px]">
-                      {PRICING_TIERS.map((t, idx) => (
-                        <div key={idx} className={merchant.monthlyParcels >= t.min ? 'text-white' : 'text-slate-400'}>
-                          <p className="font-bold uppercase tracking-tight mb-1">
-                            {t.label.split(' ')[0]} 
-                            <span className="block text-[9px] font-medium text-blue-200">({t.discount}tk off)</span>
+                  <div className="grid grid-cols-5 text-center gap-1">
+                    {PRICING_TIERS.map((t, idx) => {
+                      const isReached = merchant.monthlyParcels >= t.min;
+                      const nextT = PRICING_TIERS[idx + 1];
+                      
+                      let targetDisplay = "";
+                      if (nextT) {
+                        targetDisplay = `${merchant.monthlyParcels}/${nextT.min}`;
+                      } else {
+                        targetDisplay = `${merchant.monthlyParcels}+`;
+                      }
+
+                      return (
+                        <div key={idx} className={`space-y-1 transition-all duration-500 ${isReached ? 'opacity-100' : 'opacity-40'}`}>
+                          <p className="font-black text-[12px] uppercase tracking-tighter text-white">
+                            {t.label.split(' ')[0]}
                           </p>
-                          <p className="opacity-70">{t.min}+</p>
+                          <p className="text-[11px] font-bold text-blue-300 mb-2">
+                            {t.discount}tk off
+                          </p>
+                          <div className={`py-1 px-2 rounded-lg bg-slate-900/60 inline-block border-2 ${isReached ? 'border-orange-500/40 shadow-[0_0_10px_rgba(234,88,12,0.2)]' : 'border-slate-800'}`}>
+                            <p className="text-[11px] font-black font-mono tracking-tighter text-white">
+                              {targetDisplay}
+                            </p>
+                          </div>
                         </div>
-                      ))}
-                    </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
 
-              {/* Info Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white border border-slate-200 p-6 rounded-xl">
+                <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-sm">
                   <div className="flex items-center gap-2 mb-4 text-[#1a3762]">
                     <Info size={18} />
-                    <h4 className="font-bold text-sm uppercase">Policy</h4>
+                    <h4 className="font-bold text-sm uppercase tracking-wider">Policy Highlights</h4>
                   </div>
-                  <ul className="space-y-2">
+                  <ul className="space-y-3">
                     {[
-                      'Counters reset monthly.',
-                      'Instant billing discounts.',
-                      '12-month point validity.'
+                      'Calculated on a 30-day rolling window.',
+                      'Discounts apply to next invoice automatically.',
+                      'Reward points expire after 12 months.'
                     ].map((text, i) => (
-                      <li key={i} className="flex items-center gap-2 text-sm text-slate-600">
-                        <CheckCircle size={14} className="text-blue-500" />
+                      <li key={i} className="flex items-start gap-3 text-sm text-slate-600">
+                        <CheckCircle size={16} className="text-blue-500 mt-0.5 flex-shrink-0" />
                         {text}
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="bg-white border border-slate-200 p-6 rounded-xl">
+                <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-sm">
                    <div className="flex items-center gap-2 mb-4 text-orange-600">
                     <Zap size={18} />
-                    <h4 className="font-bold text-sm uppercase">Bonus</h4>
+                    <h4 className="font-bold text-sm uppercase tracking-wider">Referral Bonus</h4>
                   </div>
-                  <p className="text-sm text-slate-600">
-                    Get <span className="font-bold text-orange-600">500 Bonus Points</span> for every merchant referral that sends 50+ parcels!
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Boost your points balance! Get <span className="font-bold text-orange-600 underline">500 Bonus Points</span> for every new merchant you refer who ships 50+ items in their first month.
                   </p>
                 </div>
               </div>
@@ -293,7 +309,6 @@ export default function App() {
 
           {activeTab === 'coupons' && (
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Left Column: Apply and Active Offers */}
               <div className="lg:col-span-2 space-y-8">
                 <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
                   <h3 className="text-lg font-bold text-[#1a3762] mb-4">Apply Coupon</h3>
@@ -340,9 +355,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Column: Terms & Conditions and History */}
               <div className="space-y-8">
-                {/* Terms and Conditions Card */}
                 <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
                   <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center gap-2">
                     <FileText size={18} className="text-slate-600" />
@@ -367,7 +380,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* History Card Moved Here */}
                 <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
                   <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center gap-2">
                     <History size={18} className="text-slate-600" />
@@ -397,7 +409,6 @@ export default function App() {
 
           {activeTab === 'rewards' && (
             <div className="max-w-6xl mx-auto space-y-8">
-              {/* Rewards Store Header with Highlighting */}
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
                 <div className="flex items-center gap-4">
                   <div className="bg-[#1a3762] p-2 rounded-lg">
@@ -407,7 +418,6 @@ export default function App() {
                 </div>
                 
                 <div className="flex items-center gap-3 w-full sm:w-auto">
-                  {/* Highlighted Points */}
                   <div className="flex-1 sm:flex-none flex items-center bg-orange-50 px-4 py-2 rounded-lg border border-orange-100">
                     <div className="text-orange-600 mr-3">
                       <Gift size={20} />
@@ -418,7 +428,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Highlighted History Toggle */}
                   <button 
                     onClick={() => setShowHistory(!showHistory)} 
                     className={`px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 transition-all shadow-sm ${
